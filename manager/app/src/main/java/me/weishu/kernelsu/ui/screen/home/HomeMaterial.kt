@@ -22,12 +22,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.DeveloperBoard
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Tag
+import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Warning
@@ -69,26 +72,6 @@ import me.weishu.kernelsu.ui.component.material.TonalCard
 import me.weishu.kernelsu.ui.component.material.expressiveTopAppBarColors
 import me.weishu.kernelsu.ui.component.rebootlistpopup.RebootListPopup
 import me.weishu.kernelsu.ui.component.statustag.StatusTag
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.text.font.FontFamily
 
 @Composable
 fun HomePagerMaterial(
@@ -152,8 +135,9 @@ fun HomePagerMaterial(
                     message = stringResource(R.string.home_preview_mode),
                     level = WarningLevel.Notice,
                 )
-            }
+            }            
             InfoCard(systemInfo = state.systemInfo)
+            SupportLinks(onOpenUrl = actions.onOpenUrl)
             Spacer(
                 Modifier.height(
                     bottomInnerPadding + if (!Natives.isFullFeatured())
@@ -215,212 +199,133 @@ private fun StatusCard(
     state: HomeUiState,
     actions: HomeActions,
 ) {
-    val onClick = {
-        if (!state.isLateLoadMode) {
-            actions.onInstallClick()
-        }
-    }
-    when {
-        state.ksuVersion != null -> {
-            ActiveStatusCard(state = state, onClick = onClick)
-        }
-        else -> {
-            InactiveStatusCard(
-                state = state,
-                actions = actions,
-                notInstalled = state.kernelVersion.isGKI(),
-                onClick = onClick,
-            )
-        }
-    }
-}
+    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        val ksuActive = state.ksuVersion != null
+        val notInstalled = !ksuActive && state.kernelVersion.isGKI()
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ActiveStatusCard(
-    state: HomeUiState,
-    onClick: () -> Unit,
-) {
-    val containerColor = MaterialTheme.colorScheme.primary
-    val contentColor = MaterialTheme.colorScheme.onPrimary
-    val workingMode = when (state.lkmMode) {
-        null -> ""
-        true -> "LKM"
-        else -> "Built-in"
-    }
+        val containerColor = if (ksuActive) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.errorContainer
+        }
+        val contentColor = MaterialTheme.colorScheme.contentColorFor(containerColor)
 
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large),
-        color = containerColor,
-        contentColor = contentColor,
-        shape = MaterialTheme.shapes.large,
-        onClick = onClick,
-    ) {
-        BoxWithConstraints(
-            modifier = Modifier.drawBehind {
-                drawStatusRings(contentColor.copy(alpha = 0.18f))
+        val statusIcon = when {
+            ksuActive -> Icons.Rounded.CheckCircle
+            notInstalled -> Icons.Rounded.Warning
+            else -> Icons.Rounded.Block
+        }
+        val statusTitle = when {
+            ksuActive -> stringResource(R.string.home_working)
+            notInstalled -> stringResource(R.string.home_not_installed)
+            else -> stringResource(R.string.home_unsupported)
+        }
+        val statusSummary = when {
+            ksuActive -> stringResource(R.string.home_working_version, "${state.ksuVersion}-${state.kernelUAPIVersion}")
+            notInstalled -> stringResource(R.string.home_click_to_install)
+            else -> stringResource(R.string.home_unsupported_reason)
+        }
+        val workingMode = if (ksuActive) {
+            when (state.lkmMode) {
+                null -> ""
+                true -> "LKM"
+                else -> "GKI"
             }
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 188.dp)
-                    .padding(22.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+        } else ""
+
+        val statusTrailing: (@Composable () -> Unit)? = if (ksuActive && workingMode.isNotEmpty()) {
+            {
+                StatusTag(
+                    label = workingMode,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    backgroundColor = MaterialTheme.colorScheme.primary
+                )
+            }
+        } else if (notInstalled && state.isSELinuxPermissive) {
+            {
+                Button(
+                    onClick = actions.onJailbreakClick,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
                 ) {
-                    if (workingMode.isNotEmpty()) {
-                        StatusTag(
-                            label = workingMode,
-                            contentColor = containerColor,
-                            backgroundColor = contentColor,
-                        )
-                    }
-                    if (state.showCustomLkmBadge) {
-                        StatusTag(
-                            label = stringResource(R.string.home_lkm_custom),
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                            backgroundColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        )
-                    }
-                    if (state.isSafeMode) {
-                        StatusTag(
-                            label = stringResource(R.string.safe_mode),
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                            backgroundColor = MaterialTheme.colorScheme.errorContainer,
-                        )
-                    }
-                    if (state.isLateLoadMode) {
-                        StatusTag(
-                            label = stringResource(R.string.jailbreak_mode),
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                            backgroundColor = MaterialTheme.colorScheme.errorContainer,
-                        )
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(R.string.home_working),
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.Black,
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.home_working_version,
-                            "${state.ksuVersion}-${state.kernelUAPIVersion}"
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontFamily = FontFamily.Monospace,
-                    )
+                    Text(stringResource(R.string.home_jailbreak))
                 }
             }
-        }
-    }
-}
+        } else null
 
-@Composable
-private fun InactiveStatusCard(
-    state: HomeUiState,
-    actions: HomeActions,
-    notInstalled: Boolean,
-    onClick: () -> Unit,
-) {
-    val outlineColor = MaterialTheme.colorScheme.outline
-    val accentColor = MaterialTheme.colorScheme.error
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceBright,
-        shape = RoundedCornerShape(28.dp),
-        onClick = onClick,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawBehind { drawDashedBorder(outlineColor) }
-                .heightIn(min = 188.dp)
-                .padding(22.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = containerColor,
+            contentColor = contentColor,
+            shape = MaterialTheme.shapes.large,
+            onClick = {
+                if (!state.isLateLoadMode) {
+                    actions.onInstallClick()
+                }
+            }
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = if (notInstalled) Icons.Rounded.Warning else Icons.Rounded.Block,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = if (notInstalled) {
-                        stringResource(R.string.home_click_to_install)
-                    } else {
-                        stringResource(R.string.home_unsupported_reason)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = accentColor,
-                )
-            }
-            Text(
-                text = stringResource(
-                    if (notInstalled) R.string.home_not_installed
-                    else R.string.home_unsupported
-                ),
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Black,
-            )
-            if (notInstalled) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = actions.onInstallClick) {
-                        Text(stringResource(R.string.install))
-                    }
-                    if (state.isSELinuxPermissive) {
-                        OutlinedButton(onClick = actions.onJailbreakClick) {
-                            Text(stringResource(R.string.home_jailbreak))
+            ListItem(
+                modifier = Modifier,
+                leadingContent = {
+                    Icon(statusIcon, contentDescription = statusTitle)
+                },
+                trailingContent = statusTrailing,
+                overlineContent = null,
+                supportingContent = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = statusSummary,
+                            modifier = Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (state.showCustomLkmBadge) {
+                            Spacer(Modifier.width(8.dp))
+                            StatusTag(
+                                label = stringResource(R.string.home_lkm_custom),
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                backgroundColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            )
                         }
                     }
-                }
-            }
+                },
+                verticalAlignment = Alignment.CenterVertically,
+                colors = ListItemDefaults.colors(
+                    containerColor = Color.Transparent,
+                    contentColor = contentColor,
+                    leadingContentColor = contentColor,
+                    trailingContentColor = contentColor,
+                    supportingContentColor = contentColor.copy(alpha = 0.7f)
+                ),
+                elevation = ListItemDefaults.elevation(),
+                content = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = statusTitle,
+                            style = MaterialTheme.typography.titleMediumEmphasized
+                        )
+                        if (ksuActive && state.isSafeMode) {
+                            Spacer(Modifier.width(8.dp))
+                            StatusTag(
+                                label = stringResource(id = R.string.safe_mode),
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                backgroundColor = MaterialTheme.colorScheme.errorContainer
+                            )
+                        }
+                        if (ksuActive && state.isLateLoadMode) {
+                            Spacer(Modifier.width(8.dp))
+                            StatusTag(
+                                label = stringResource(id = R.string.jailbreak_mode),
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                backgroundColor = MaterialTheme.colorScheme.errorContainer
+                            )
+                        }
+                    }
+                },
+            )
         }
     }
-}
-
-private fun DrawScope.drawStatusRings(color: Color) {
-    val center = Offset(size.width - 36.dp.toPx(), 32.dp.toPx())
-    val stroke = 2.dp.toPx()
-    drawCircle(color = color, radius = 112.dp.toPx(), center = center, style = Stroke(stroke))
-    drawCircle(
-        color = color,
-        radius = 84.dp.toPx(),
-        center = center,
-        style = Stroke(
-            stroke,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 8.dp.toPx()))
-        ),
-    )
-    drawCircle(color = color, radius = 56.dp.toPx(), center = center, style = Stroke(stroke))
-    drawCircle(color = color, radius = 18.dp.toPx(), center = center)
-}
-
-private fun DrawScope.drawDashedBorder(color: Color) {
-    val stroke = 2.dp.toPx()
-    val radius = 28.dp.toPx() - stroke / 2
-    drawRoundRect(
-        color = color,
-        topLeft = Offset(stroke / 2, stroke / 2),
-        size = size.copy(width = size.width - stroke, height = size.height - stroke),
-        cornerRadius = CornerRadius(radius, radius),
-        style = Stroke(
-            stroke,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))
-        ),
-    )
 }
 
 @Composable
@@ -450,6 +355,39 @@ private fun WarningCard(
         TonalCard(containerColor = containerColor, onClick = onClick, content = content)
     } else {
         TonalCard(containerColor = containerColor, content = content)
+    }
+}
+
+@Composable
+private fun SupportLinks(
+    onOpenUrl: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val learnMoreUrl = stringResource(R.string.home_learn_kernelsu_url)
+
+    SegmentedColumn(modifier = modifier.fillMaxWidth()) {
+        item {
+            SegmentedListItem(
+                onClick = { onOpenUrl("https://patreon.com/weishu") },
+                headlineContent = { Text(stringResource(R.string.home_support_title)) },
+                supportingContent = { Text(stringResource(R.string.home_support_content)) },
+                leadingContent = {
+                    Icon(Icons.Filled.VolunteerActivism, stringResource(R.string.home_support_title))
+                },
+                trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
+            )
+        }
+        item {
+            SegmentedListItem(
+                onClick = { onOpenUrl(learnMoreUrl) },
+                headlineContent = { Text(stringResource(R.string.home_learn_kernelsu)) },
+                supportingContent = { Text(stringResource(R.string.home_click_to_learn_kernelsu)) },
+                leadingContent = {
+                    Icon(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.home_learn_kernelsu))
+                },
+                trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
+            )
+        }
     }
 }
 
@@ -617,6 +555,7 @@ private fun HomeScreenPreviewContent(
                 actions = actions
             )
             InfoCard(previewSystemInfo.copy(selinuxStatus = selinuxStatus))
+            SupportLinks(onOpenUrl = {})
         }
     }
 }
