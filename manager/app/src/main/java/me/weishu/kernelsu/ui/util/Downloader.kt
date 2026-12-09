@@ -53,7 +53,7 @@ internal suspend fun isDownloadAvailable(uri: Uri): Boolean = withContext(Dispat
 }
 
 suspend fun checkNewVersion(): LatestVersionInfo = runCatching {
-    val url = "https://api.github.com/repos/Guxin12/NANSU/releases/latest"
+    val url = "https://api.github.com/repos/Guxin12/NanSU/releases/latest"
     val request = Request.Builder().url(url).build()
     val json = ksuApp.updateHttpClient.newCall(request).readJson(timeoutMillis = 5_000)
     val changelog = json.optString("body")
