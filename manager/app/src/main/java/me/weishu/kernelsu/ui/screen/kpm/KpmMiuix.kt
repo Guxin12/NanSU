@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
@@ -47,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -392,9 +394,15 @@ private fun KpmModuleItem(
             },
             content = {
                 Column {
+                    val argsFieldState = rememberTextFieldState(
+                        initialText = state.inputDialogState.args
+                    )
+                    LaunchedEffect(argsFieldState) {
+                        snapshotFlow { argsFieldState.text.toString() }
+                            .collect { actions.onInputArgsChange(it) }
+                    }
                     TextField(
-                        value = state.inputDialogState.args,
-                        onValueChange = { actions.onInputArgsChange(it) },
+                        state = argsFieldState,
                         label = stringResource(R.string.kpm_args),
                         modifier = Modifier.fillMaxWidth(),
                         useLabelAsPlaceholder = state.inputDialogState.args.isEmpty()
