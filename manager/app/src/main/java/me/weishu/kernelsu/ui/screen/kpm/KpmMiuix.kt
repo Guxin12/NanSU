@@ -1,8 +1,6 @@
 package me.weishu.kernelsu.ui.screen.kpm
 
 import android.content.Context
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,7 +41,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -52,10 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
@@ -65,7 +58,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -76,6 +68,7 @@ import kotlinx.coroutines.delay
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.navigation3.LocalNavigator
 import me.weishu.kernelsu.ui.theme.LocalEnableBlur
+import me.weishu.kernelsu.ui.util.overScrollTopAppBar
 import me.weishu.kernelsu.ui.util.rememberBlurBackdrop
 import me.weishu.kernelsu.ui.util.shouldShowSplitPane
 import me.weishu.kernelsu.ui.viewmodel.KpmViewModel
@@ -103,7 +96,6 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @Composable
@@ -123,38 +115,6 @@ fun KpmMiuix(
             uiState.moduleList.isEmpty() && !uiState.isRefreshing
         }
     }
-
-    val scrollDistance = remember { mutableFloatStateOf(0f) }
-    var fabVisible by remember { mutableStateOf(true) }
-
-    val nestedScrollConnection = remember(listState) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (isScrolledToEnd(listState)) return Offset.Zero
-
-                scrollDistance.floatValue += available.y
-
-                if (scrollDistance.floatValue <= -50f && fabVisible) {
-                    fabVisible = false
-                    scrollDistance.floatValue = 0f
-                    return Offset(0f, available.y)
-                }
-
-                if (scrollDistance.floatValue >= 50f && !fabVisible) {
-                    fabVisible = true
-                    scrollDistance.floatValue = 0f
-                    return Offset(0f, available.y)
-                }
-
-                return Offset.Zero
-            }
-        }
-    }
-
-    val offsetHeight by animateDpAsState(
-        targetValue = if (fabVisible) 0.dp else 180.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
-        animationSpec = tween(durationMillis = 350)
-    )
 
     val kpmInstallMode = stringResource(R.string.kpm_install_mode)
     val kpmInstallModeLoad = stringResource(R.string.kpm_install_mode_load)
@@ -236,14 +196,12 @@ fun KpmMiuix(
             GlassFloatingActionButton(
                 backdrop = backdrop,
                 onClick = actions.onRequestInstall,
-                modifier = Modifier
-                    .offset { IntOffset(0, offsetHeight.roundToPx()) }
-                    .padding(
-                        bottom = bottomInnerPadding +
-                            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-                            WindowInsets.captionBar.asPaddingValues().calculateBottomPadding() + 20.dp,
-                        end = 20.dp
-                    ),
+                modifier = Modifier.padding(
+                    bottom = bottomInnerPadding +
+                        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+                        WindowInsets.captionBar.asPaddingValues().calculateBottomPadding() + 20.dp,
+                    end = 20.dp
+                ),
                 content = {
                     Icon(
                         imageVector = Icons.Rounded.Add,
@@ -269,7 +227,6 @@ fun KpmMiuix(
                     state = uiState,
                     actions = actions,
                     scrollBehavior = scrollBehavior,
-                    nestedScrollConnection = nestedScrollConnection,
                     innerPadding = innerPadding,
                     bottomInnerPadding = bottomInnerPadding,
                     layoutDirection = layoutDirection
@@ -284,7 +241,6 @@ private fun KpmList(
     state: KpmUiState,
     actions: KpmActions,
     scrollBehavior: ScrollBehavior,
-    nestedScrollConnection: NestedScrollConnection,
     innerPadding: PaddingValues,
     bottomInnerPadding: Dp,
     layoutDirection: LayoutDirection
@@ -326,9 +282,8 @@ private fun KpmList(
             modifier = Modifier
                 .fillMaxHeight()
                 .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .nestedScroll(nestedScrollConnection),
+                .overScrollTopAppBar(scrollBehavior)
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding() + 6.dp,
                 start = innerPadding.calculateStartPadding(layoutDirection),
