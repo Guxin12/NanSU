@@ -229,7 +229,7 @@ private fun StatusCard(
             when (state.lkmMode) {
                 null -> ""
                 true -> "LKM"
-                else -> "GKI"
+                else -> "Built-in"
             }
         } else ""
 

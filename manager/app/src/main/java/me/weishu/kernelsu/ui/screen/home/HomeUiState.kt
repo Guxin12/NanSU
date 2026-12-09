@@ -60,7 +60,6 @@ data class HomeUiState(
 
     val hasUpdate: Boolean
         get() = latestVersionInfo.versionCode > currentManagerVersionCode
-
 }
 
 @Immutable
