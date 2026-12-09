@@ -65,6 +65,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -444,7 +445,7 @@ private fun KpmModuleItem(
             Text(
                 text = module.description,
                 fontSize = 14.sp,
-                color = colorScheme.onSurfaceVariant,
+                color = colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
@@ -457,11 +458,11 @@ private fun KpmModuleItem(
                 .padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (module.hasControl) {
+            if (module.hasAction) {
                 IconButton(
                     minHeight = 35.dp,
                     minWidth = 35.dp,
-                    onClick = { actions.onOpenControl(module.id) },
+                    onClick = { actions.onShowInputDialog(module.id) },
                     backgroundColor = secondaryContainer,
                 ) {
                     Icon(
