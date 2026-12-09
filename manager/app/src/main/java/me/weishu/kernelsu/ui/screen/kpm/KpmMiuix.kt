@@ -38,7 +38,6 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Inventory
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.runtime.Composable
@@ -99,6 +98,7 @@ import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -225,36 +225,11 @@ fun KpmMiuix(
 
     Scaffold(
         topBar = {
-            GlassTopAppBar(
-                expandable = !shouldShowSplitPane(),
+            TopBar(
+                onBack = onBack,
+                onRefresh = actions.onRefresh,
+                scrollBehavior = scrollBehavior,
                 backdrop = backdrop,
-                progressiveBlur = true,
-                title = stringResource(R.string.kpm_title),
-                navigationIcon = {
-                    GlassIconButton(onClick = onBack) {
-                        val layoutDirection = LocalLayoutDirection.current
-                        Icon(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .graphicsLayer {
-                                    if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
-                                },
-                            imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
-                            contentDescription = null,
-                            tint = colorScheme.onBackground
-                        )
-                    }
-                },
-                actions = {
-                    GlassIconButton(onClick = actions.onRefresh) {
-                        Icon(
-                            imageVector = Icons.Filled.Refresh,
-                            contentDescription = stringResource(R.string.refresh),
-                            tint = colorScheme.onBackground
-                        )
-                    }
-                },
-                scrollBehavior = scrollBehavior
             )
         },
         floatingActionButton = {
@@ -564,6 +539,47 @@ private fun KpmModuleItem(
             }
         }
     }
+}
+
+
+@Composable
+private fun TopBar(
+    onBack: () -> Unit,
+    onRefresh: () -> Unit,
+    scrollBehavior: ScrollBehavior,
+    backdrop: LayerBackdrop?,
+) {
+    GlassTopAppBar(
+        expandable = !shouldShowSplitPane(),
+        backdrop = backdrop,
+        progressiveBlur = true,
+        title = stringResource(R.string.kpm_title),
+        navigationIcon = {
+            GlassIconButton(
+                onClick = onBack
+            ) {
+                val layoutDirection = LocalLayoutDirection.current
+                Icon(
+                    modifier = Modifier.size(28.dp).graphicsLayer {
+                        if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
+                    },
+                    imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
+                    contentDescription = null,
+                    tint = colorScheme.onBackground
+                )
+            }
+        },
+        actions = {
+            GlassIconButton(onClick = onRefresh) {
+                Icon(
+                    imageVector = MiuixIcons.Symbol.Refresh.toImageVector(),
+                    contentDescription = stringResource(R.string.refresh),
+                    tint = colorScheme.onBackground
+                )
+            }
+        },
+        scrollBehavior = scrollBehavior
+    )
 }
 
 @Composable
